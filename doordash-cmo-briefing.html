@@ -1,0 +1,530 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>DoorDash — Predictive Merchant Retention · CMO Briefing</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Plus+Jakarta+Sans:ital,wght@0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,400;1,700&display=swap" rel="stylesheet">
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+:root{--red:#FF3008;--red-soft:rgba(255,48,8,0.06);--red-mid:rgba(255,48,8,0.12);--black:#0F0F0F;--dark:#1A1A1A;--mid:#555;--soft:#999;--border:#E5E5E5;--bg:#FAFAFA;--card:#FFF;--card2:#F5F5F5;--white:#FFF}
+*{margin:0;padding:0;box-sizing:border-box}
+body{background:var(--bg);color:var(--black);font-family:'Plus Jakarta Sans',system-ui,sans-serif;font-weight:400;line-height:1.7;overflow-x:hidden;-webkit-font-smoothing:antialiased}
+::selection{background:var(--red);color:#fff}
+
+.page-header{padding:36px 64px;border-bottom:1px solid var(--border);display:flex;justify-content:space-between;align-items:center;flex-wrap:wrap;gap:16px;background:var(--white)}
+.brand-mark{display:flex;align-items:center;gap:12px}
+.brand-dot{width:24px;height:24px;background:var(--red);border-radius:50%}
+.brand-name{font-size:13px;font-weight:700;letter-spacing:3px;text-transform:uppercase}
+.page-tag{font-size:11px;letter-spacing:2px;text-transform:uppercase;color:var(--soft);border:1px solid var(--border);padding:5px 14px;border-radius:3px}
+
+.tab-bar{position:sticky;top:0;z-index:9999;display:flex;background:rgba(255,255,255,0.97);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-bottom:1px solid var(--border);overflow-x:auto;scrollbar-width:none}
+.tab-bar::-webkit-scrollbar{display:none}
+.tab-bar button{flex:none;background:none;border:none;border-bottom:3px solid transparent;color:var(--soft);font-family:inherit;font-size:11px;font-weight:600;letter-spacing:1.5px;text-transform:uppercase;padding:16px 24px;cursor:pointer;transition:all .2s;white-space:nowrap}
+.tab-bar button:hover{color:var(--red)}
+.tab-bar button.active{color:var(--red);border-bottom-color:var(--red)}
+.tab-panel{display:none}.tab-panel.active{display:block}
+
+.section{padding:72px 64px;border-bottom:1px solid var(--border)}
+.section:last-child{border-bottom:none}
+.sec-eyebrow{font-size:11px;letter-spacing:3px;text-transform:uppercase;color:var(--red);font-weight:700;margin-bottom:14px}
+.sec-title{font-size:clamp(28px,4vw,48px);font-weight:900;line-height:1.08;color:var(--black);margin-bottom:12px;max-width:780px}
+.sec-title em{color:var(--red);font-style:italic}
+.sec-subtitle{font-size:17px;color:var(--mid);max-width:640px;line-height:1.75;font-weight:300;margin-bottom:48px}
+
+.stat-strip{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:1px;background:var(--border);border:1px solid var(--border);margin-bottom:40px}
+.stat-box{background:var(--white);padding:28px 24px;position:relative}
+.stat-box::after{content:'';position:absolute;bottom:0;left:24px;width:32px;height:2px;background:var(--red)}
+.stat-num{font-size:44px;font-weight:900;line-height:1;color:var(--black)}
+.stat-num span{color:var(--red);font-size:28px}
+.stat-label{font-size:11px;color:var(--soft);margin-top:8px;line-height:1.5}
+
+.narrative{display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:start}
+.narrative p{font-size:16px;color:var(--dark);line-height:1.9;margin-bottom:20px;font-weight:300}
+.narrative p strong{font-weight:600;color:var(--black)}
+.narrative p em{color:var(--red);font-style:italic}
+.pull-quote{border-left:3px solid var(--red);padding:24px 28px;background:var(--red-soft);border-radius:0 6px 6px 0;margin-bottom:28px}
+.pull-quote p{font-size:18px;line-height:1.6;color:var(--black);font-style:italic;font-weight:400}
+
+.chart-wrap{background:var(--white);border:1px solid var(--border);border-radius:6px;padding:28px;margin-bottom:24px}
+.chart-title{font-size:13px;font-weight:700;color:var(--black);margin-bottom:4px}
+.chart-sub{font-size:12px;color:var(--soft);margin-bottom:22px}
+canvas{max-height:300px}
+
+.controls{display:flex;gap:12px;flex-wrap:wrap;margin-bottom:24px;align-items:center}
+.ctrl-label{font-size:11px;letter-spacing:1px;text-transform:uppercase;color:var(--soft);font-weight:600}
+.btn-group{display:flex;gap:8px;flex-wrap:wrap}
+.btn{background:var(--white);border:1px solid var(--border);color:var(--mid);padding:8px 18px;font-family:inherit;font-size:12px;letter-spacing:1px;text-transform:uppercase;cursor:pointer;border-radius:3px;transition:all .2s;font-weight:600}
+.btn:hover,.btn.active{background:var(--red);border-color:var(--red);color:#fff}
+.btn-dark{background:var(--black);border-color:var(--black);color:#fff}
+.btn-dark:hover{background:var(--red);border-color:var(--red)}
+input[type=range]{width:200px;accent-color:var(--red);cursor:pointer}
+.slider-val{font-size:20px;font-weight:800;color:var(--red);min-width:70px}
+
+.moment-display{background:var(--black);color:white;padding:30px 34px;border-radius:6px;margin-bottom:24px;position:relative;overflow:hidden;min-height:100px}
+.moment-display::before{content:'';position:absolute;top:0;left:0;width:4px;height:100%;background:var(--red)}
+.moment-month{font-size:10px;letter-spacing:3px;text-transform:uppercase;color:#888;margin-bottom:12px}
+.moment-text{font-size:18px;line-height:1.55;color:white;font-style:italic}
+.moment-signal{margin-top:14px;font-size:12px;color:var(--red);font-weight:600}
+
+.track{position:relative;height:4px;background:var(--border);margin:60px 0 80px;border-radius:2px}
+.track-fill{position:absolute;left:0;top:0;height:100%;background:var(--red);border-radius:2px;transition:width .6s}
+.track-nodes{position:absolute;top:50%;transform:translateY(-50%);width:100%;display:flex;justify-content:space-between}
+.track-node{width:14px;height:14px;border-radius:50%;background:var(--border);border:3px solid var(--bg);box-shadow:0 0 0 1px var(--border);cursor:pointer;transition:all .3s;z-index:2}
+.track-node.active{background:var(--red);box-shadow:0 0 0 4px rgba(255,48,8,.15);transform:scale(1.3)}
+.track-node.passed{background:var(--red);box-shadow:0 0 0 1px var(--red)}
+.track-labels-top,.track-labels-bottom{display:flex;justify-content:space-between}
+.track-labels-top{margin-bottom:12px}.track-labels-bottom{margin-top:12px}
+.track-label-top{font-size:10px;letter-spacing:1px;text-transform:uppercase;color:var(--soft);text-align:center;flex:1;transition:color .3s}
+.track-label-top.active{color:var(--red);font-weight:700}
+.track-label-bottom{font-size:11px;color:var(--soft);text-align:center;flex:1;font-style:italic;transition:color .3s;line-height:1.4}
+.track-label-bottom.active{color:var(--mid)}
+
+.story-panel{display:grid;grid-template-columns:1fr 1fr;gap:20px;margin-bottom:32px}
+.story-card{border:1px solid var(--border);padding:24px;border-radius:6px;transition:all .3s;position:relative;overflow:hidden;background:var(--white)}
+.story-card::before{content:'';position:absolute;top:0;left:0;width:100%;height:3px;background:var(--border);transition:background .3s}
+.story-card.brand::before{background:var(--red)}
+.story-card.brand{border-color:rgba(255,48,8,.2);background:var(--red-soft)}
+.story-card-icon{font-size:24px;margin-bottom:10px}
+.story-card-title{font-size:13px;font-weight:700;color:var(--black);margin-bottom:8px}
+.story-card-body{font-size:13px;color:var(--mid);line-height:1.7}
+
+.pillar-grid{display:grid;grid-template-columns:1fr 1fr;gap:16px;margin-top:8px}
+.pillar-card{border:1px solid var(--border);border-left:3px solid var(--border);padding:24px 22px;background:var(--white)}
+.pillar-card.highlight{border-left-color:var(--red);background:var(--red-soft)}
+.pillar-label{font-size:11px;font-weight:700;letter-spacing:2px;text-transform:uppercase;color:var(--soft);margin-bottom:10px}
+.pillar-card.highlight .pillar-label{color:var(--red)}
+.pillar-heading{font-size:15px;font-weight:700;color:var(--black);margin-bottom:8px}
+.pillar-body{font-size:13px;color:var(--mid);line-height:1.7}
+
+.signal-grid-4{display:grid;grid-template-columns:repeat(4,1fr);gap:16px;margin-bottom:32px}
+.sig-card{background:var(--white);border:1px solid var(--border);border-radius:10px;padding:22px;box-shadow:0 2px 8px rgba(0,0,0,.04);min-height:160px}
+.sig-card-icon{width:38px;height:38px;border-radius:10px;background:var(--red);color:#fff;display:flex;align-items:center;justify-content:center;font-weight:800;font-size:18px;margin-bottom:14px}
+.sig-card h3{margin:0 0 8px;font-size:16px;font-weight:700;color:var(--black)}
+.sig-card p{margin:0;color:var(--mid);font-size:14px;line-height:1.5}
+
+.signal-grid-2{display:grid;grid-template-columns:1fr 1fr;gap:12px;margin-bottom:24px}
+.click-sig{background:var(--white);border:1px solid var(--border);border-radius:8px;padding:18px 20px;cursor:pointer;transition:border-color .15s}
+.click-sig:hover,.click-sig.active{border-color:var(--black)}
+.click-sig.active{border-left:3px solid var(--red)}
+.click-sig-icon{width:28px;height:28px;border-radius:6px;display:flex;align-items:center;justify-content:center;margin-bottom:10px;font-size:14px}
+.click-sig h3{font-size:13px;font-weight:600;color:var(--black);margin-bottom:4px}
+.click-sig .sig-stat{font-size:20px;font-weight:700;color:var(--black);margin-bottom:2px}
+.click-sig .sig-substat{font-size:11px;color:var(--soft)}
+
+.detail-panel{background:var(--card2);border-radius:8px;padding:22px 26px;margin-bottom:28px;min-height:100px;border:1px solid var(--border)}
+.detail-panel h3{font-size:15px;font-weight:600;color:var(--black);margin-bottom:8px}
+.detail-panel p{font-size:13px;color:var(--mid);line-height:1.65}
+
+.flow-steps{display:grid;grid-template-columns:1fr 40px 1fr 40px 1fr;align-items:stretch;gap:14px;margin-bottom:40px}
+.flow-box{background:var(--white);border:1px solid var(--border);border-left:4px solid var(--red);border-radius:10px;padding:24px;box-shadow:0 2px 8px rgba(0,0,0,.04)}
+.flow-box h3{font-size:17px;font-weight:700;color:var(--black);margin-bottom:8px}
+.flow-box p{font-size:14px;color:var(--mid);line-height:1.55}
+.flow-arrow{display:flex;align-items:center;justify-content:center;font-size:28px;color:var(--red);font-weight:800}
+
+.intervention-bar{background:var(--black);color:#fff;border-radius:14px;padding:34px;display:grid;grid-template-columns:1.2fr 1fr;gap:32px;align-items:center;margin-bottom:32px}
+.intervention-bar h2{margin:0 0 12px;font-size:26px;font-weight:800;color:#fff}
+.intervention-bar p{margin:0;color:#ccc;line-height:1.6;font-size:15px}
+.action-list{display:grid;gap:10px}
+.action-pill{background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);border-radius:10px;padding:12px 16px;font-size:14px;color:#e8e8e8}
+
+.data-table{width:100%;border-collapse:collapse;font-size:14px;margin-bottom:24px}
+.data-table th{text-align:left;padding:10px 16px;font-size:11px;letter-spacing:1.5px;text-transform:uppercase;color:var(--soft);border-bottom:1.5px solid var(--black);font-weight:600}
+.data-table td{padding:14px 16px;border-bottom:1px solid var(--border);color:var(--dark)}
+.data-table tr:hover td{background:var(--red-soft)}
+.badge{display:inline-block;padding:3px 10px;border-radius:20px;font-size:11px;font-weight:600}
+.badge-highest{background:var(--red);color:#fff}
+.badge-high{background:#FEF3E2;color:#92600A}
+.badge-moderate{background:#F0EDE8;color:#9A9590}
+.badge-monitor{background:#EAF3FD;color:#1A5EA8}
+
+.roi-row{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin-bottom:28px}
+.roi-card{background:var(--card2);border-radius:8px;padding:18px;text-align:center}
+.roi-label{font-size:11px;color:var(--soft);margin-bottom:6px}
+.roi-value{font-size:22px;font-weight:700;color:var(--black)}
+.roi-sub{font-size:11px;color:var(--soft);margin-top:4px}
+
+.timeline-bar-wrap{margin-bottom:28px}
+.timeline-label{display:flex;justify-content:space-between;font-size:12px;color:var(--soft);margin-bottom:6px}
+.timeline-track{height:10px;background:var(--card2);border-radius:5px;position:relative;overflow:visible;border:1px solid var(--border)}
+.timeline-fill{height:100%;border-radius:5px;position:absolute}
+.timeline-marker{position:absolute;top:-6px;width:2px;height:22px}
+.timeline-marker-label{position:absolute;top:18px;font-size:10px;font-weight:600;white-space:nowrap}
+
+.takeaway-box{background:var(--red-soft);border:1px solid rgba(255,48,8,.15);border-left:4px solid var(--red);border-radius:0 10px 10px 0;padding:24px 28px;margin-bottom:24px}
+.takeaway-box strong{color:var(--red);font-weight:700}
+.takeaway-box p{font-size:16px;color:var(--dark);line-height:1.65}
+
+.cta-box{background:var(--white);border:1px solid var(--border);border-left:3px solid var(--red);border-radius:0 8px 8px 0;padding:18px 22px;margin-bottom:20px}
+.cta-box p{font-size:13px;color:var(--mid);line-height:1.6}
+.cta-box strong{color:var(--black);font-weight:600}
+
+.closing-statement{background:var(--black);padding:56px 64px;display:grid;grid-template-columns:1fr 1fr;gap:56px;align-items:center}
+.closing-statement h3{font-size:clamp(24px,3vw,36px);font-weight:800;color:#fff;line-height:1.25}
+.closing-statement h3 em{color:var(--red);font-style:italic}
+.closing-asks{display:flex;flex-direction:column;gap:16px}
+.closing-ask{display:flex;gap:16px;align-items:flex-start}
+.ask-num{font-size:28px;font-weight:800;color:var(--red);line-height:1;min-width:32px}
+.ask-text{font-size:14px;color:#ccc;line-height:1.6;padding-top:4px}
+
+.matrix-outer{display:flex;gap:40px;align-items:flex-start;margin-bottom:28px}
+.axis-y-wrap{width:24px;margin-right:14px;display:flex;align-items:center;justify-content:center;height:360px}
+.axis-y{font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);white-space:nowrap;transform:rotate(-90deg)}
+.axis-x{text-align:center;font-size:11px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-top:10px}
+#s3-canvas{display:block;width:420px;height:360px}
+.matrix-right{flex:1;padding-top:4px}
+.note-item{display:flex;gap:14px;align-items:flex-start;margin-bottom:22px}
+.note-dot{flex:0 0 10px;width:10px;height:10px;border-radius:50%;margin-top:5px}
+.note-text h4{font-size:13px;font-weight:600;color:var(--black);margin:0 0 4px}
+.note-text p{font-size:12px;line-height:1.6;color:var(--soft);margin:0}
+.hint-text{font-size:12px;color:var(--soft);text-align:center;margin-bottom:20px;font-style:italic}
+.detail-card{background:var(--card2);border:1px solid var(--border);border-radius:8px;margin-bottom:32px;overflow:hidden;display:none}
+.detail-card-inner{padding:18px 22px}
+.detail-header{display:flex;align-items:center;gap:12px;margin-bottom:14px}
+.detail-name{font-size:16px;font-weight:700;color:var(--black)}
+.detail-pill{font-size:11px;font-weight:600;padding:3px 10px;border-radius:20px}
+.detail-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:14px}
+.detail-stat label{display:block;font-size:10px;font-weight:600;letter-spacing:.08em;text-transform:uppercase;color:var(--soft);margin-bottom:4px}
+.detail-stat span{font-size:18px;font-weight:600;color:var(--black)}
+.detail-stat small{font-size:12px;color:var(--soft)}
+.detail-desc{font-size:12px;line-height:1.6;color:var(--mid);margin-top:14px;padding-top:14px;border-top:1px solid var(--border)}
+.table-note{font-size:11px;color:var(--soft);margin-top:10px;font-style:italic}
+
+.legend-row{display:flex;gap:16px;margin-bottom:10px;flex-wrap:wrap}
+.legend-item{display:flex;align-items:center;gap:5px;font-size:11px;color:var(--soft)}
+.legend-dot{width:10px;height:10px;border-radius:2px}
+
+.page-footer{padding:28px 64px;font-size:11px;color:var(--soft);display:flex;justify-content:space-between;flex-wrap:wrap;gap:12px}
+
+@media(max-width:900px){
+  .section,.page-header,.closing-statement,.page-footer{padding-left:24px;padding-right:24px}
+  .narrative,.story-panel,.closing-statement,.flow-steps,.signal-grid-4,.signal-grid-2,.pillar-grid,.roi-row,.detail-grid,.intervention-bar{grid-template-columns:1fr}
+  .flow-arrow{transform:rotate(90deg);height:24px}
+  .matrix-outer{flex-direction:column}
+  #s3-canvas{width:100%}
+}
+</style>
+</head>
+<body>
+
+<!-- HEADER -->
+<div class="page-header">
+  <div class="brand-mark"><div class="brand-dot"></div><div class="brand-name">DoorDash</div></div>
+  <div class="page-tag">CMO Briefing · Confidential · 2026</div>
+</div>
+
+<!-- TAB BAR -->
+<div class="tab-bar" id="tabBar">
+  <button class="active" onclick="switchTab(0,this)">Brand Story</button>
+  <button onclick="switchTab(1,this)">Business Value</button>
+  <button onclick="switchTab(2,this)">Signal Dashboard</button>
+  <button onclick="switchTab(3,this)">Plain-Language Overview</button>
+</div>
+
+<!-- TAB 1: BRAND STORY -->
+<div class="tab-panel active" id="tab-0">
+  <div class="section" style="padding-top:100px;padding-bottom:80px;">
+    <div class="sec-eyebrow">Merchant Retention · Brand Risk</div>
+    <h1 class="sec-title" style="font-size:clamp(42px,6vw,80px);">When a Restaurant Closes,<br><em>Our Brand Closes With It.</em></h1>
+    <p class="sec-subtitle">Merchant churn isn't a logistics problem. It's a trust problem felt by every customer who opens DoorDash and finds their favorite spot is gone.</p>
+  </div>
+  <div class="section">
+    <div class="narrative">
+      <div>
+        <p>Think about the last time a customer's favorite restaurant disappeared from DoorDash. They didn't just lose a menu option they lost a <strong>ritual</strong>. A Tuesday night order. A comfort food that felt like home.</p>
+        <p>In that moment, they didn't think <em>"the restaurant closed."</em> They thought: <em>"DoorDash doesn't have what I want anymore."</em></p>
+        <p>Every merchant closure is a brand moment we lose not loudly, <strong>invisibly.</strong> One fewer option. One more disappointed customer. One more reason to open a competitor's app.</p>
+        <p>What makes this harder to accept: these closures are <strong>predictable months in advance.</strong> The signals are there in ratings, in reviews, in sentiment long before a restaurant goes dark. We simply haven't been looking early enough.</p>
+      </div>
+      <div>
+        <div class="pull-quote"><p>"The question isn't whether we care about our merchants. It's whether we're watching closely enough and early enough to show it."</p></div>
+        <div class="stat-strip">
+          <div class="stat-box"><div class="stat-num" style="font-size:28px;line-height:1.2;">Every closure</div><div class="stat-label">is a brand moment lost — not loudly, invisibly</div></div>
+          <div class="stat-box"><div class="stat-num" style="font-size:28px;line-height:1.2;">700K<span>+</span></div><div class="stat-label">merchant partners whose closure shapes how customers see us</div></div>
+          <div class="stat-box"><div class="stat-num" style="font-size:28px;line-height:1.2;">5<span>–9%</span></div><div class="stat-label">revenue gain per 1-star Yelp increase (Luca, HBS 2016)</div></div>
+          <div class="stat-box"><div class="stat-num" style="font-size:28px;line-height:1.2;"><span>∞</span></div><div class="stat-label">compounding brand cost of doing nothing</div></div>
+        </div>
+      </div>
+    </div>
+  </div>
+  <div class="section">
+    <div class="sec-eyebrow">The Brand Timeline</div>
+    <h2 class="sec-title">Follow a Merchant's Journey from Thriving to Gone</h2>
+    <p class="sec-subtitle">Click through to see what signals appear, what customers experience, and when we could have intervened.</p>
+    <div class="moment-display" id="momentDisplay">
+      <div class="moment-month" id="momentMonth">12 Months Before Closure</div>
+      <div class="moment-text" id="momentText">"Mario's is still our go-to. Four stars, fast delivery, the tiramisu is worth every Tuesday."</div>
+      <div class="moment-signal" id="momentSignal">● Status: Stable Merchant · No risk signals detected</div>
+    </div>
+    <div class="journey-timeline">
+      <div class="track-labels-top" id="trackLabelsTop"></div>
+      <div class="track"><div class="track-fill" id="trackFill"></div><div class="track-nodes" id="trackNodes"></div></div>
+      <div class="track-labels-bottom" id="trackLabelsBottom"></div>
+    </div>
+    <div class="controls">
+      <button class="btn active" onclick="goToMoment(0,this)">Month −12</button>
+      <button class="btn" onclick="goToMoment(1,this)">Month −9</button>
+      <button class="btn" onclick="goToMoment(2,this)">Month −6</button>
+      <button class="btn" onclick="goToMoment(3,this)">Month −3</button>
+      <button class="btn" onclick="goToMoment(4,this)">Month −2</button>
+      <button class="btn" onclick="goToMoment(5,this)">Closure</button>
+      <button class="btn btn-dark" onclick="autoPlay()">▶ Auto-Play</button>
+    </div>
+    <div class="story-panel">
+      <div class="story-card" id="customerCard"><div class="story-card-icon">👤</div><div class="story-card-title">What the Customer Experiences</div><div class="story-card-body" id="customerExp">A loyal customer orders every Tuesday. Four stars, reliable, the food feels like home. No reason to look elsewhere.</div></div>
+      <div class="story-card" id="brandCard"><div class="story-card-icon">🏷️</div><div class="story-card-title">What Happens to Our Brand</div><div class="story-card-body" id="brandImpact">DoorDash earns trust through consistency. This merchant is part of the promise an option their customer counts on.</div></div>
+    </div>
+    <div class="chart-wrap">
+      <div class="chart-title">Why Merchant Retention is a Brand Decision</div>
+      <div class="chart-sub">Each closure touches four brand fundamentals.</div>
+      <div class="pillar-grid">
+        <div class="pillar-card highlight"><div class="pillar-label">Marketplace Density</div><div class="pillar-heading">Fewer options is a felt experience</div><div class="pillar-body">When a neighborhood loses a restaurant on DoorDash, customers don't read a press release. They just see fewer choices. That absence is attributed to us, not to the market.</div></div>
+        <div class="pillar-card"><div class="pillar-label">Customer Habit</div><div class="pillar-heading">Broken habits rarely come back</div><div class="pillar-body">A customer who loses their Tuesday ritual opens a competitor to fill it. Once a new habit forms elsewhere, re-acquisition is expensive and uncertain.</div></div>
+        <div class="pillar-card"><div class="pillar-label">Merchant Trust</div><div class="pillar-heading">Partners talk to other partners</div><div class="pillar-body">When merchants close without feeling supported by DoorDash, they tell other merchants. Proactive retention is the most visible signal we can send that DoorDash is a long-term partner.</div></div>
+        <div class="pillar-card highlight"><div class="pillar-label">Brand Compounding</div><div class="pillar-heading">Erosion is silent until it isn't</div><div class="pillar-body">No single closure feels catastrophic. But brand erosion compounds quietly — thinner selection, lower trust, weaker retention. Luca (HBS, 2016) confirms: a 1-star gain drives 5 to 9% more restaurant revenue.</div></div>
+      </div>
+    </div>
+  </div>
+  <div class="closing-statement">
+    <h3>Proactive retention is a brand decision not just a financial one.<br><br>Every merchant we keep is a neighborhood option we <em>preserve.</em></h3>
+    <div class="closing-asks">
+      <div class="closing-ask"><div class="ask-num">01</div><div class="ask-text">Approve a one-semester predictive retention pilot with access to merchant data and an analytics liaison.</div></div>
+      <div class="closing-ask"><div class="ask-num">02</div><div class="ask-text">Intervene 6–10 months early, when the data says we should not 2 months out, when it's already too late.</div></div>
+      <div class="closing-ask"><div class="ask-num">03</div><div class="ask-text">Protect the brand promise DoorDash makes to every customer, every neighborhood, every night.</div></div>
+    </div>
+  </div>
+</div>
+
+<!-- TAB 2: BUSINESS VALUE -->
+<div class="tab-panel" id="tab-1">
+  <div class="section">
+    <div class="sec-eyebrow">Section 3 — Business Value</div>
+    <h2 class="sec-title">Targeted retention can improve ROI by protecting high-value merchants</h2>
+    <p class="sec-subtitle" style="font-style:italic;">Not every at-risk merchant warrants the same response.</p>
+    <p style="font-size:15px;line-height:1.75;color:var(--mid);max-width:620px;margin-bottom:48px;border-left:2px solid var(--red);padding-left:20px;">DoorDash's marketplace quality depends on the depth and diversity of its restaurant selection. When a high-value merchant closes, customers lose a preferred option — and that gap is rarely replaced quickly.</p>
+    <div class="matrix-outer">
+      <div style="display:flex;align-items:flex-start;">
+        <div class="axis-y-wrap"><span class="axis-y">Predicted closure risk ↑</span></div>
+        <div><svg id="s3-canvas" viewBox="0 0 420 360" xmlns="http://www.w3.org/2000/svg"></svg><p class="axis-x">Merchant value to DoorDash →</p></div>
+      </div>
+      <div class="matrix-right">
+        <div class="note-item"><div class="note-dot" style="background:#E63946;"></div><div class="note-text"><h4>Priority quadrant</h4><p>Merchants here are both at elevated closure risk and among the highest contributors to marketplace revenue.</p></div></div>
+        <div class="note-item"><div class="note-dot" style="background:#2E6FB5;"></div><div class="note-text"><h4>Monitor, don't over-invest</h4><p>High-risk merchants with lower value may benefit from lightweight check-ins.</p></div></div>
+        <div class="note-item"><div class="note-dot" style="background:#C8A850;"></div><div class="note-text"><h4>Preserve strong partnerships</h4><p>Low-risk, high-value merchants are the foundation of DoorDash's selection quality.</p></div></div>
+      </div>
+    </div>
+    <p class="hint-text">● Hover over a merchant to see details</p>
+    <div class="detail-card" id="s3-detail"><div class="detail-card-inner"><div class="detail-header"><span class="detail-name" id="s3-d-name"></span><span class="detail-pill" id="s3-d-pill"></span></div><div class="detail-grid"><div class="detail-stat"><label>Monthly GMV</label><span id="s3-d-gmv"></span></div><div class="detail-stat"><label>Commission</label><span id="s3-d-comm"></span></div><div class="detail-stat"><label>Est. revenue / mo.</label><span id="s3-d-rev"></span></div></div><p class="detail-desc" id="s3-d-desc"></p></div></div>
+    <table class="data-table"><thead><tr><th>Merchant profile</th><th>Illus. monthly GMV</th><th>Commission tier</th><th>Est. monthly revenue</th><th>Retention priority</th></tr></thead><tbody id="s3-tbody"></tbody></table>
+    <p class="table-note">Commission tiers based on DoorDash's published Basic, Plus, and Premier Marketplace plans (15%, 25%, 30%). GMV figures and closure risk scores are illustrative.</p>
+    <div class="takeaway-box" style="margin-top:36px;"><p><strong>The implication for the CMO:</strong> A predictive model doesn't just flag at-risk merchants — it enables a more disciplined allocation of account support. By layering closure risk with merchant value, DoorDash can direct its most proactive retention efforts toward the merchants whose loss would be most visible to customers and most costly to the marketplace.</p></div>
+  </div>
+</div>
+
+<!-- TAB 3: SIGNAL DASHBOARD -->
+<div class="tab-panel" id="tab-2">
+  <div class="section">
+    <div class="sec-eyebrow">For: Kofi Amoo-Gottfried, Chief Marketing Officer · Merchant Retention</div>
+    <h2 class="sec-title">See which merchants are at risk — before customers do</h2>
+    <p class="sec-subtitle">Rating drops, review slowdowns, and sentiment shifts reliably signal a restaurant's decline 6–10 months before closure.</p>
+    <p class="ctrl-label" style="margin-bottom:14px;">The timing gap: reactive vs. predictive</p>
+    <div class="timeline-bar-wrap">
+      <div class="timeline-label"><span>Current approach: intervenes ~2 months before closure</span><span style="color:#A32D2D">Closure</span></div>
+      <div class="timeline-track" style="margin-bottom:10px;"><div class="timeline-fill" style="left:83%;width:17%;background:#F09595;"></div><div class="timeline-marker" style="left:83%;background:#E24B4A;"><span class="timeline-marker-label" style="left:-18px;color:#A32D2D;">Intervene</span></div></div>
+      <div class="timeline-label"><span>Predictive model: flags risk 6–10 months out</span><span style="color:#185FA5">Intervention window</span></div>
+      <div class="timeline-track"><div class="timeline-fill" style="left:0%;width:50%;background:#B5D4F4;"></div><div class="timeline-marker" style="left:50%;background:#185FA5;"><span class="timeline-marker-label" style="left:-22px;color:#185FA5;">Early flag</span></div></div>
+      <p style="font-size:11px;color:var(--soft);margin-top:8px;">Illustrative timeline. Source: Yelp Open Dataset (64,629 restaurants).</p>
+    </div>
+    <p class="ctrl-label" style="margin-bottom:14px;">Four early warning signals — click to explore</p>
+    <div class="signal-grid-2">
+      <div class="click-sig active" id="csig-0" onclick="selectSignal(0)"><div class="click-sig-icon" style="background:#E6F1FB;">⭐</div><h3>Rating decline</h3><div class="sig-stat">+18%</div><div class="sig-substat">closure risk per 1-star drop (90 days)</div></div>
+      <div class="click-sig" id="csig-1" onclick="selectSignal(1)"><div class="click-sig-icon" style="background:#EAF3DE;">✍</div><h3>Review slowdown</h3><div class="sig-stat">~2×</div><div class="sig-substat">higher closure risk when review volume is low</div></div>
+      <div class="click-sig" id="csig-2" onclick="selectSignal(2)"><div class="click-sig-icon" style="background:#FAEEDA;">💬</div><h3>Sentiment shift</h3><div class="sig-stat">Leads</div><div class="sig-substat">negative tone appears before performance drops</div></div>
+      <div class="click-sig" id="csig-3" onclick="selectSignal(3)"><div class="click-sig-icon" style="background:#FAECE7;">📋</div><h3>Merchant profile</h3><div class="sig-stat">Varies</div><div class="sig-substat">cuisine type and tenure drive baseline risk</div></div>
+    </div>
+    <div class="detail-panel" id="sig-detail-panel"><h3 id="sig-detail-title">Rating decline</h3><p id="sig-detail-body">A 1-star drop in average rating over 90 days is associated with an ~18% increase in closure probability. Because this decline surfaces internally months before it is visible to customers browsing the app, DoorDash has a proactive window to offer support and intervene before customers notice any quality change.</p></div>
+    <p class="ctrl-label" style="margin-bottom:14px;">Rating trajectories diverge up to 12 months before closure</p>
+    <div class="legend-row"><span class="legend-item"><span class="legend-dot" style="background:#E24B4A;"></span>Closed restaurants</span><span class="legend-item"><span class="legend-dot" style="background:#378ADD;border:1px dashed #185FA5;"></span>Open restaurants</span></div>
+    <div class="chart-wrap"><div style="position:relative;height:220px;"><canvas id="ratingChartDash"></canvas></div></div>
+    <p class="ctrl-label" style="margin-bottom:14px;">Which merchants should be prioritized?</p>
+    <table class="data-table"><thead><tr><th>Merchant tier</th><th>Monthly GMV</th><th>Commission</th><th>Revenue at risk</th><th>Priority</th></tr></thead><tbody>
+      <tr><td>Basic</td><td>$8,000</td><td>15%</td><td>$1,200/mo</td><td><span class="badge badge-moderate">Moderate</span></td></tr>
+      <tr><td>Plus (high GMV)</td><td>$8,000</td><td>30%</td><td>$2,400/mo</td><td><span class="badge badge-high">High</span></td></tr>
+      <tr><td>Basic (high GMV)</td><td>$12,000</td><td>15%</td><td>$1,800/mo</td><td><span class="badge badge-high">High</span></td></tr>
+      <tr><td>Premier</td><td>$12,000</td><td>30%</td><td>$3,600/mo</td><td><span class="badge badge-highest">Highest</span></td></tr>
+    </tbody></table>
+    <div style="margin-top:36px;">
+      <p class="ctrl-label" style="margin-bottom:14px;">ROI of early intervention</p>
+      <div class="controls"><label style="font-size:13px;color:var(--mid);">Retention success rate</label><input type="range" min="5" max="50" value="20" step="1" id="retentionSlider" oninput="updateROI3(this.value)"><span class="slider-val" id="sliderVal3" style="font-size:16px;">20%</span></div>
+      <div class="roi-row">
+        <div class="roi-card"><div class="roi-label">Retained merchants (of 100)</div><div class="roi-value" id="retained3">20</div><div class="roi-sub" id="retainedSub3">at 20% success rate</div></div>
+        <div class="roi-card"><div class="roi-label">Monthly revenue protected</div><div class="roi-value" id="revProt3">$43,200</div><div class="roi-sub">across retained merchants</div></div>
+        <div class="roi-card"><div class="roi-label">Net ROI vs. cost</div><div class="roi-value" id="netRoi3">+$23,200</div><div class="roi-sub">$200 cost per merchant</div></div>
+      </div>
+    </div>
+    <div class="cta-box"><p><strong>Recommendation:</strong> Approve a one-semester predictive retention pilot with access to merchant behavioral data and a dedicated analytics liaison. Even a 20% retention success rate on 100 flagged merchants preserves over $43,000 in monthly revenue. The intervention cost is $200 per merchant.</p></div>
+    <p style="font-size:11px;color:var(--soft);">Data source: Yelp Open Dataset (2022), 64,629 restaurants. Commission rates per DoorDash Marketplace pricing.</p>
+  </div>
+</div>
+
+<!-- TAB 4: PLAIN-LANGUAGE OVERVIEW -->
+<div class="tab-panel" id="tab-3">
+  <div class="section" style="padding-top:48px;">
+    <div class="takeaway-box" style="border-radius:14px;border-left-width:6px;margin-bottom:36px;padding:32px 36px;">
+      <p style="font-size:14px;font-weight:700;color:var(--red);margin-bottom:8px;letter-spacing:.5px;">CMO View · Merchant Retention Pilot</p>
+      <h2 class="sec-title" style="margin-bottom:12px;">Plain-Language Early Warning System</h2>
+      <p style="font-size:17px;line-height:1.6;color:var(--mid);max-width:870px;margin:0;">This tool helps DoorDash identify at-risk merchants before churn becomes visible. Instead of waiting until a restaurant becomes inactive or leaves the platform, the model turns simple business signals into a practical risk score that the retention team can act on.</p>
+    </div>
+    <h2 style="font-size:24px;font-weight:800;margin-bottom:20px;color:var(--black);">What signals do we track?</h2>
+    <div class="signal-grid-4">
+      <div class="sig-card"><div class="sig-card-icon">1</div><h3>Declining Ratings</h3><p>Lower customer ratings can signal weaker customer experience or merchant frustration.</p></div>
+      <div class="sig-card"><div class="sig-card-icon">2</div><h3>Fewer Recent Reviews</h3><p>A slowdown in review activity may show that the merchant is receiving less customer engagement.</p></div>
+      <div class="sig-card"><div class="sig-card-icon">3</div><h3>Negative Sentiment</h3><p>Customer comments can reveal recurring issues with service, food quality, or delivery experience.</p></div>
+      <div class="sig-card"><div class="sig-card-icon">4</div><h3>Lower Activity Patterns</h3><p>Reduced visibility, engagement, or platform activity can suggest that the merchant relationship is weakening.</p></div>
+    </div>
+    <h2 style="font-size:24px;font-weight:800;margin-bottom:20px;color:var(--black);">How does the warning system work?</h2>
+    <div class="flow-steps">
+      <div class="flow-box"><h3>Step 1: Track merchant signals</h3><p>The system monitors ratings, reviews, sentiment, and activity patterns across merchants.</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><h3>Step 2: Create a risk score</h3><p>The model converts these signals into a simple risk score that ranks merchants by potential churn risk.</p></div>
+      <div class="flow-arrow">→</div>
+      <div class="flow-box"><h3>Step 3: Prioritize outreach</h3><p>The retention team can focus first on merchants with the highest risk and highest business value.</p></div>
+    </div>
+    <div class="intervention-bar">
+      <div><h2>What intervention looks like in practice</h2><p>The model does not replace human judgment. It helps DoorDash decide which merchants need attention first. When a merchant receives a high-risk score, the team can respond with targeted support before the relationship becomes harder to recover.</p></div>
+      <div class="action-list">
+        <div class="action-pill">Account manager check-in</div>
+        <div class="action-pill">Menu visibility recommendations</div>
+        <div class="action-pill">Local promotion or marketing support</div>
+        <div class="action-pill">Review customer feedback with the merchant</div>
+      </div>
+    </div>
+    <div class="takeaway-box"><p><strong>CMO takeaway:</strong> The value of this tool is not only prediction. It connects data directly to action, giving DoorDash a practical way to protect merchant relationships earlier and use retention resources more efficiently.</p></div>
+    <p style="font-size:12px;color:var(--soft);text-align:center;">Designed for a CMO-facing proposal section · DoorDash-style visual format</p>
+  </div>
+</div>
+
+<!-- FOOTER -->
+<div class="page-footer"><span>DoorDash Analytics Division</span><span>Prepared for CMO Review · Confidential · 2026</span></div>
+
+<script>
+/* TAB SWITCHING */
+function switchTab(idx,btn){
+  document.querySelectorAll('.tab-panel').forEach((p,i)=>p.classList.toggle('active',i===idx));
+  document.querySelectorAll('.tab-bar button').forEach((b,i)=>b.classList.toggle('active',i===idx));
+  window.scrollTo({top:0,behavior:'smooth'});
+}
+
+/* TAB 1: JOURNEY */
+const moments=[
+  {month:"12 Months Before Closure",text:'"Mario\'s is still our go-to. Four stars, fast delivery, the tiramisu is worth every Tuesday."',signal:"● Status: Stable Merchant · No risk signals yet",signalColor:"#22c55e",customerExp:"A loyal customer orders every Tuesday. Four stars, reliable, the food feels like home. No reason to look elsewhere.",brandImpact:"DoorDash earns trust through consistency. This merchant is part of the promise an option their customer counts on.",isBrand:false,progress:0},
+  {month:"9 Months Before Closure",text:'"Noticed the pasta was a bit different last time. Still good though. Left 3 stars instead of 4."',signal:"⚠ Predictive Signal Detected: Sentiment shift · Rating decline begins",signalColor:"#f59e0b",customerExp:"The customer notices something's changed. Leaves a slightly lower rating not enough to alarm anyone.",brandImpact:"The Yelp dataset shows early sentiment drift. Our predictive model flags elevated risk. We could reach out now. We don't.",isBrand:false,progress:20},
+  {month:"6 Months Before Closure",text:'"Haven\'t ordered from Mario\'s in a while. The reviews are going downhill. Trying that new Thai place."',signal:"🔴 High Risk: Review volume dropping · Rating at 3.1 · Intervention window open",signalColor:"#FF3008",customerExp:"The customer drifts away. Not dramatically just quietly. The habit breaks. A competitor fills the gap.",brandImpact:"This is the moment. 6 months out, intervention has the highest success rate. $200 could keep this merchant.",isBrand:true,progress:40},
+  {month:"3 Months Before Closure",text:'"Mario\'s has like 2.8 stars now. I don\'t even see it when I search anymore."',signal:"🔴 Critical: Steepest decline phase · Current system not yet triggered",signalColor:"#FF3008",customerExp:"The customer stops searching for the restaurant. It's effectively gone from their mental map.",brandImpact:"DoorDash's marketplace feels thinner. The customer's trust is quietly eroding. Our current system still hasn't triggered.",isBrand:true,progress:70},
+  {month:"2 Months Before Closure",text:'"Just got an outreach from DoorDash about Mario\'s. Honestly feels a bit late."',signal:"⚠ DoorDash Current Trigger fires — but steepest decline already occurred",signalColor:"#f59e0b",customerExp:"DoorDash finally reaches out. The customer hears nothing just sees the listing getting worse.",brandImpact:"Our current intervention trigger fires. But it's 2 months out after the steepest decline. Success rate is low.",isBrand:true,progress:85},
+  {month:"Closure Day Zero",text:'"Tried to order from Mario\'s tonight. Currently unavailable. Going to try Uber Eats."',signal:"✕ Closure: A brand moment lost · A customer habit broken · A neighborhood option gone",signalColor:"#FF3008",customerExp:"The customer opens a competitor app. A new habit starts forming away from DoorDash.",brandImpact:"The restaurant is gone. The customer associates the absence with DoorDash. The brand promise was broken silently.",isBrand:true,progress:100}
+];
+let currentMoment=0,autoPlayInterval=null;
+const nLabelsTop=['Stable','First Signal','Act Here','Late Stage','Current Trigger','Closure'];
+const nLabelsBot=['Brand intact','Risk detected','Optimal window','Damage mounts','Too late','Brand broken'];
+(function(){
+  const tn=document.getElementById('trackNodes'),tlt=document.getElementById('trackLabelsTop'),tlb=document.getElementById('trackLabelsBottom');
+  nLabelsTop.forEach((l,i)=>{
+    const n=document.createElement('div');n.className='track-node'+(i===0?' active':'');n.onclick=()=>goToMoment(i,null);tn.appendChild(n);
+    const lt=document.createElement('div');lt.className='track-label-top'+(i===0?' active':'');lt.textContent=l;tlt.appendChild(lt);
+    const lb=document.createElement('div');lb.className='track-label-bottom'+(i===0?' active':'');lb.textContent=nLabelsBot[i];tlb.appendChild(lb);
+  });
+})();
+function goToMoment(idx,btn){
+  currentMoment=idx;const m=moments[idx];
+  document.getElementById('momentMonth').textContent=m.month;
+  document.getElementById('momentText').textContent=m.text;
+  const s=document.getElementById('momentSignal');s.textContent=m.signal;s.style.color=m.signalColor;
+  document.getElementById('customerExp').textContent=m.customerExp;
+  document.getElementById('brandImpact').textContent=m.brandImpact;
+  document.getElementById('brandCard').className='story-card'+(m.isBrand?' brand':'');
+  document.querySelectorAll('.track-node').forEach((n,i)=>n.className='track-node'+(i<idx?' passed':i===idx?' active':''));
+  document.querySelectorAll('.track-label-top').forEach((l,i)=>l.className='track-label-top'+(i===idx?' active':''));
+  document.querySelectorAll('.track-label-bottom').forEach((l,i)=>l.className='track-label-bottom'+(i===idx?' active':''));
+  document.getElementById('trackFill').style.width=m.progress+'%';
+  document.querySelectorAll('#tab-0 .controls .btn:not(.btn-dark)').forEach((b,i)=>b.classList.toggle('active',i===idx));
+}
+function autoPlay(){
+  if(autoPlayInterval){clearInterval(autoPlayInterval);autoPlayInterval=null;return;}
+  goToMoment(0,null);
+  autoPlayInterval=setInterval(()=>{if(currentMoment<moments.length-1)goToMoment(currentMoment+1,null);else{clearInterval(autoPlayInterval);autoPlayInterval=null;}},2200);
+}
+
+/* TAB 2: SVG MATRIX */
+(function(){
+  const ms=[
+    {id:'D',name:'Merchant D',gmv:12000,commission:.30,risk:.80,value:.78,priority:'Highest',pillClass:'badge-highest',desc:'High order volume and premium commission. Elevated closure signals mean intervention should begin immediately.'},
+    {id:'B',name:'Merchant B',gmv:8000,commission:.30,risk:.65,value:.62,priority:'High',pillClass:'badge-high',desc:'Strong commission rate offsets moderate GMV. Risk signals elevated. Early outreach warranted.'},
+    {id:'E',name:'Merchant E',gmv:5000,commission:.15,risk:.72,value:.22,priority:'Monitor',pillClass:'badge-monitor',desc:'Risk elevated but revenue modest. Lightweight monitoring appropriate.'},
+    {id:'C',name:'Merchant C',gmv:12000,commission:.15,risk:.32,value:.75,priority:'High',pillClass:'badge-high',desc:'High GMV drives meaningful revenue. Worth maintaining proactively.'},
+    {id:'A',name:'Merchant A',gmv:8000,commission:.15,risk:.24,value:.28,priority:'Moderate',pillClass:'badge-moderate',desc:'Lower GMV and commission. Risk stable. Standard engagement sufficient.'}
+  ];
+  const W=420,H=360,P=16,pW=W-P*2,pH=H-P*2,mX=P+pW*.5,mY=P+pH*.5,LI=14,BTC=58;
+  const qs=[
+    {rx:P,ry:P,rw:pW/2-2,rh:pH/2-2,fill:'#EAF3FD',stroke:'#2E6FB5',label:'Monitor',sub:'High risk · Lower value',lx:P+LI,ly:P+LI+13,anchor:'start',color:'#1A5EA8'},
+    {rx:mX+2,ry:P,rw:pW/2-2,rh:pH/2-2,fill:'#FDECEA',stroke:'#E63946',label:'Prioritize',sub:'High risk · High value',lx:W-P-LI,ly:P+LI+13,anchor:'end',color:'#C0282F'},
+    {rx:P,ry:mY+2,rw:pW/2-2,rh:pH/2-2,fill:'#F4F2EE',stroke:'#B0ADA8',label:'Deprioritize',sub:'Low risk · Lower value',lx:P+LI,ly:mY+2+LI+13,anchor:'start',color:'#7A776F'},
+    {rx:mX+2,ry:mY+2,rw:pW/2-2,rh:pH/2-2,fill:'#FEF3E2',stroke:'#C8A850',label:'Maintain',sub:'Low risk · High value',lx:W-P-LI,ly:mY+2+LI+13,anchor:'end',color:'#92600A'}
+  ];
+  const svg=document.getElementById('s3-canvas');
+  qs.forEach(q=>{
+    const r=document.createElementNS('http://www.w3.org/2000/svg','rect');
+    ['x','y','width','height'].forEach((a,i)=>r.setAttribute(a,[q.rx,q.ry,q.rw,q.rh][i]));
+    r.setAttribute('rx','6');r.setAttribute('fill',q.fill);r.setAttribute('stroke',q.stroke);r.setAttribute('stroke-width','.75');svg.appendChild(r);
+    const t=document.createElementNS('http://www.w3.org/2000/svg','text');
+    t.setAttribute('x',q.lx);t.setAttribute('y',q.ly);t.setAttribute('text-anchor',q.anchor);t.setAttribute('font-family',"'Plus Jakarta Sans'");t.setAttribute('font-size','13');t.setAttribute('font-weight','700');t.setAttribute('fill',q.color);t.textContent=q.label;svg.appendChild(t);
+    const s=document.createElementNS('http://www.w3.org/2000/svg','text');
+    s.setAttribute('x',q.lx);s.setAttribute('y',q.ly+16);s.setAttribute('text-anchor',q.anchor);s.setAttribute('font-family',"'Plus Jakarta Sans'");s.setAttribute('font-size','10');s.setAttribute('opacity','.7');s.setAttribute('fill',q.color);s.textContent=q.sub;svg.appendChild(s);
+  });
+  [[P,mY,P+pW,mY],[mX,P,mX,P+pH]].forEach(([x1,y1,x2,y2])=>{const l=document.createElementNS('http://www.w3.org/2000/svg','line');l.setAttribute('x1',x1);l.setAttribute('y1',y1);l.setAttribute('x2',x2);l.setAttribute('y2',y2);l.setAttribute('stroke','#ccc');l.setAttribute('stroke-width','1');l.setAttribute('stroke-dasharray','4 3');svg.appendChild(l);});
+  const revs=ms.map(m=>m.gmv*m.commission),minR=Math.min(...revs),maxR=Math.max(...revs);
+  const bR=r=>13+((r-minR)/(maxR-minR))*11;
+  const cols={Highest:{fill:'#E63946',stroke:'#B02830'},High:{fill:'#F5A623',stroke:'#C07800'},Monitor:{fill:'#4A90D9',stroke:'#1A5EA8'},Moderate:{fill:'#888580',stroke:'#5C5A57'}};
+  function toX(v){const m=28;return P+m+v*(pW-m*2);}
+  function toY(risk){const raw=P+(1-risk)*pH;return risk>=.5?Math.min(Math.max(raw,P+BTC),mY-20):Math.min(Math.max(raw,mY+BTC),P+pH-20);}
+  ms.forEach(m=>{
+    const rev=m.gmv*m.commission,r=bR(rev),cx=toX(m.value),cy=toY(m.risk),col=cols[m.priority]||cols.Moderate;
+    const g=document.createElementNS('http://www.w3.org/2000/svg','g');g.style.cursor='pointer';
+    const ring=document.createElementNS('http://www.w3.org/2000/svg','circle');ring.setAttribute('cx',cx);ring.setAttribute('cy',cy);ring.setAttribute('r',r+7);ring.setAttribute('fill',col.fill);ring.setAttribute('opacity','0');ring.style.transition='opacity .15s';g.appendChild(ring);
+    const c=document.createElementNS('http://www.w3.org/2000/svg','circle');c.setAttribute('cx',cx);c.setAttribute('cy',cy);c.setAttribute('r',r);c.setAttribute('fill',col.fill);c.setAttribute('stroke',col.stroke);c.setAttribute('stroke-width','1.5');c.style.transition='r .15s';g.appendChild(c);
+    const lbl=document.createElementNS('http://www.w3.org/2000/svg','text');lbl.setAttribute('x',cx);lbl.setAttribute('y',cy+1);lbl.setAttribute('text-anchor','middle');lbl.setAttribute('dominant-baseline','central');lbl.setAttribute('font-family',"'Plus Jakarta Sans'");lbl.setAttribute('font-size','12');lbl.setAttribute('font-weight','600');lbl.setAttribute('fill','#fff');lbl.setAttribute('pointer-events','none');lbl.textContent=m.id;g.appendChild(lbl);
+    g.addEventListener('mouseenter',()=>{c.setAttribute('r',String(r+3));ring.setAttribute('opacity','.18');showD(m);hlRow(m.id);});
+    g.addEventListener('mouseleave',()=>{c.setAttribute('r',String(r));ring.setAttribute('opacity','0');});
+    svg.appendChild(g);
+  });
+  function showD(m){
+    const rev=m.gmv*m.commission;document.getElementById('s3-d-name').textContent=m.name;
+    const p=document.getElementById('s3-d-pill');p.textContent=m.priority+' priority';p.className='detail-pill '+m.pillClass;
+    document.getElementById('s3-d-gmv').innerHTML='$'+m.gmv.toLocaleString();document.getElementById('s3-d-comm').innerHTML=(m.commission*100).toFixed(0)+'%';document.getElementById('s3-d-rev').innerHTML='$'+rev.toLocaleString()+'<small>/mo</small>';document.getElementById('s3-d-desc').textContent=m.desc;document.getElementById('s3-detail').style.display='block';
+  }
+  function hlRow(id){document.querySelectorAll('#s3-tbody tr').forEach(r=>r.style.background=r.dataset.id===id?'var(--red-soft)':'');}
+  const tbody=document.getElementById('s3-tbody');
+  [...ms].sort((a,b)=>(b.gmv*b.commission)-(a.gmv*a.commission)).forEach(m=>{
+    const rev=m.gmv*m.commission,tr=document.createElement('tr');tr.dataset.id=m.id;
+    tr.innerHTML='<td>'+m.name+'</td><td>$'+m.gmv.toLocaleString()+'</td><td>'+(m.commission*100).toFixed(0)+'%</td><td>$'+rev.toLocaleString()+'</td><td><span class="badge '+m.pillClass+'">'+m.priority+'</span></td>';
+    tr.addEventListener('mouseenter',()=>{showD(m);hlRow(m.id);});tr.addEventListener('mouseleave',()=>document.querySelectorAll('#s3-tbody tr').forEach(r=>r.style.background=''));
+    tbody.appendChild(tr);
+  });
+})();
+
+/* TAB 3: SIGNALS + CHART */
+Chart.defaults.color='#999';Chart.defaults.borderColor='#E5E5E5';Chart.defaults.font.family='Plus Jakarta Sans';
+const sigD=[
+  {title:"Rating decline",body:"A 1-star drop in average rating over 90 days is associated with an ~18% increase in closure probability. Because this decline surfaces internally months before it is visible to customers browsing the app, DoorDash has a proactive window to offer support and intervene before customers notice any quality change."},
+  {title:"Review slowdown",body:"Low review activity nearly doubles the average closure risk. When a restaurant stops generating fresh reviews, it's an early sign of disengagement. This is detectable 6–10 months before closure and can trigger a check-in from a DoorDash merchant success manager."},
+  {title:"Sentiment shift",body:"Negative sentiment in reviews tends to appear in text before it shows up in star ratings. NLP-based sentiment scoring provides an additional early layer of signal, often preceding the numeric rating decline by weeks or months."},
+  {title:"Merchant profile",body:"Certain cuisine categories and lower-tenure merchants carry elevated baseline closure risk. New restaurants in high-competition categories need closer monitoring from the start."}
+];
+function selectSignal(i){document.querySelectorAll('.click-sig').forEach((c,idx)=>c.classList.toggle('active',idx===i));document.getElementById('sig-detail-title').textContent=sigD[i].title;document.getElementById('sig-detail-body').textContent=sigD[i].body;}
+const rM=['-12mo','-11mo','-10mo','-9mo','-8mo','-7mo','-6mo','-5mo','-4mo','-3mo','-2mo','now'];
+new Chart(document.getElementById('ratingChartDash'),{type:'line',data:{labels:rM,datasets:[{label:'Closed',data:[3.78,3.77,3.76,3.75,3.73,3.71,3.68,3.64,3.60,3.55,3.51,3.47],borderColor:'#E24B4A',borderWidth:2,pointRadius:3,pointBackgroundColor:'#E24B4A',tension:.3,fill:false},{label:'Open',data:[3.78,3.78,3.79,3.80,3.80,3.79,3.79,3.80,3.79,3.80,3.79,3.71],borderColor:'#378ADD',borderWidth:2,borderDash:[5,4],pointRadius:3,pointBackgroundColor:'#378ADD',tension:.3,fill:false}]},options:{responsive:true,maintainAspectRatio:false,plugins:{legend:{display:false},tooltip:{callbacks:{label:c=>c.dataset.label+': '+c.parsed.y.toFixed(2)+'★'}}},scales:{y:{min:3.2,max:4.0,ticks:{callback:v=>v.toFixed(1)+'★',font:{size:11}},grid:{color:'rgba(0,0,0,.06)'}},x:{ticks:{font:{size:10},autoSkip:false,maxRotation:0},grid:{display:false}}}}});
+function updateROI3(v){v=parseInt(v);document.getElementById('sliderVal3').textContent=v+'%';const ret=Math.round(100*v/100),avg=(1200+2400+1800+3600)/4,rp=Math.round(ret*avg),net=rp-20000;document.getElementById('retained3').textContent=ret;document.getElementById('retainedSub3').textContent='at '+v+'% success rate';document.getElementById('revProt3').textContent='$'+rp.toLocaleString();document.getElementById('netRoi3').textContent=(net>=0?'+':'')+'$'+net.toLocaleString();}
+</script>
+</body>
+</html>
